@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+data/
+runs/
+wandb/
+*.bin
+*.pt
+checkpoints/
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+space/
+# keep the small demo bundles' metadata, ignore heavy weights unless you use git-lfs
+!bundles/**/bundle.json
+!bundles/**/tokenizer.json
