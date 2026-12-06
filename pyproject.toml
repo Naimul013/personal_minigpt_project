@@ -2,7 +2,7 @@
 requires = ['setuptools>=68']
 build-backend = 'setuptools.build_meta'
 
-[projects]
+[project]
 name = 'minigpt_project'
 version = '0.1.0'
 description = 'GPT from scratch in pytorch'
