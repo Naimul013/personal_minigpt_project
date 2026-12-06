@@ -65,17 +65,17 @@ class TrainConfig:
     wandb: bool = False
     wandb_project: str = "minigpt-project"
 
-    def _deep_merge(base: dict, new: dict)-> dict:
-        '''Merge new value for a dict key inside existing dict and not overriding existing dictionary'''
-        out = dict(base)
-        for key, value in new.items():
-            if isinstance(value, dict) and isinstance(out.get(key), dict):
-                out[key] = _deep_merge(out[key],value)
-            else:
-                out[key] = value
-        return out
+def _deep_merge(base: dict, new: dict)-> dict:
+    '''Merge new value for a dict key inside existing dict and not overriding existing dictionary'''
+    out = dict(base)
+    for key, value in new.items():
+        if isinstance(value, dict) and isinstance(out.get(key), dict):
+            out[key] = _deep_merge(out[key],value)
+        else:
+            out[key] = value
+    return out
 
-    def load_yaml(path: str | Path) -> dict[str, Any]:
+def load_yaml(path: str | Path) -> dict[str, Any]:
         path = Path(path)
         cfg = yaml.safe_load(path.read_text()) or {}
         # if any config is connected to another config 'default.yaml'. It removes that and stores inside base
@@ -84,9 +84,36 @@ class TrainConfig:
             cfg = _deep_merge(load_yaml(path.parent / base), cfg)
         return cfg
 
-    def _coerce(raw: str, type_name: str)-> Any:
+def _coerce(raw: str, type_name: str)-> Any:
         if type_name == 'bool':
             return raw.lower() in {"1", "true", "yes", "y"}     # return true if raw.lower is in {}
         return {'int': int, 'float': float, 'str': str}[type_name](raw)     # dictionary lookup. It becomes int(raw)
+
+def build_config(path: str | Path | None = None, overrides: list[str] | tuple[str, ...] = ()
+)-> tuple[GPTConfig, TrainConfig]:
+
+    """Load YAML (`model:` / `train:` sections), then apply `key=value` overrides.
+
+    Overrides may be prefixed (`model.n_layer=4`, `train.lr=3e-4`) or bare (`lr=3e-4`).
+    """
+    
+    raw = load_yaml(path) if path is not None else {}
+    model_raw = raw.get('model', {})
+    train_raw = raw.get('train', {})
+    model_f = {f.name : f.type for f in fields(GPTConfig)}
+    train_f = {f.name : f.type for f in fields(TrainConfig)}
+    for ov in overrides:
+        key, _, value = ov.partition('=')
+        section, _, name = key.rpartition('.')
+        if section in ('model', '') and name in model_f and (section == 'model' and name not in train_f):
+            model_raw[name] = _coerce(value, model_f[name])
+        elif section in ('train', '') and name in train_f:
+            train_raw[name] = _coerce(value, train_f[name])
+        else:
+            raise ValueError(f"Unknown config override: {ov}")
+    return GPTConfig(**model_raw), TrainConfig(**train_raw)
+            
+         
+
 
     
