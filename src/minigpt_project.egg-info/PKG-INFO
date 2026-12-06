@@ -1,0 +1,35 @@
+Metadata-Version: 2.4
+Name: minigpt_project
+Version: 0.1.0
+Summary: GPT from scratch in pytorch
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: torch>=2.3
+Requires-Dist: numpy
+Requires-Dist: regex
+Requires-Dist: pyyaml
+Requires-Dist: tqdm
+Provides-Extra: data
+Requires-Dist: datasets; extra == "data"
+Requires-Dist: tiktoken; extra == "data"
+Provides-Extra: hf
+Requires-Dist: transformers; extra == "hf"
+Requires-Dist: tiktoken; extra == "hf"
+Requires-Dist: huggingface_hub; extra == "hf"
+Provides-Extra: app
+Requires-Dist: gradio>=4; extra == "app"
+Requires-Dist: matplotlib; extra == "app"
+Requires-Dist: tiktoken; extra == "app"
+Requires-Dist: transformers; extra == "app"
+Provides-Extra: track
+Requires-Dist: wandb; extra == "track"
+Provides-Extra: interp
+Requires-Dist: transformer-lens; extra == "interp"
+Requires-Dist: matplotlib; extra == "interp"
+Requires-Dist: plotly; extra == "interp"
+Provides-Extra: dev
+Requires-Dist: pytest; extra == "dev"
+Requires-Dist: ruff; extra == "dev"
+Requires-Dist: transformers; extra == "dev"
+Requires-Dist: tiktoken; extra == "dev"
+Requires-Dist: matplotlib; extra == "dev"

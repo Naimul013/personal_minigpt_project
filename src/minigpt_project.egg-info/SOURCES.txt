@@ -1,0 +1,7 @@
+README.md
+pyproject.toml
+src/minigpt_project.egg-info/PKG-INFO
+src/minigpt_project.egg-info/SOURCES.txt
+src/minigpt_project.egg-info/dependency_links.txt
+src/minigpt_project.egg-info/requires.txt
+src/minigpt_project.egg-info/top_level.txt
