@@ -4,7 +4,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .config import GPTConfig
+from config import GPTConfig
 
 KV = tuple[torch.Tensor, torch.Tensor]  # (k, v), each (B, n_head, T, head_dim)
 
@@ -90,9 +90,9 @@ class SelfAttention(nn.Module):
         S = k.size(2) # sequence length of past_kv + current_k
 
         if self.capture:
-            att = (q @ k.transpose(-2,-1)) / (1.0 / math.sqrt(self.n_dim))
+            att = (q @ k.transpose(-2,-1)) / math.sqrt(self.n_dim)
             mask = torch.ones(T, S, dtype = torch.bool, device = x.device).tril(diagonal = S - T)
-            att = att.masked_fill(~mask, float('-inf'))
+            att = att.masked_fill(~mask, float('-inf')).softmax(dim=-1)
             self.last_attn = att.detach() # detach the last attention weights to avoid backprop through them and save memory draft
             y = att @ v
 
@@ -155,7 +155,7 @@ class GPT(nn.Module):
         mods = {
             'wte': nn.Embedding(cfg.vocab_size, cfg.n_embd), # token embedding ()
             'dropout': nn.Dropout(cfg.dropout),
-            'h': nn.ModuleList([Block(cfg)] for _ in range(cfg.n_layer)),
+            'h': nn.ModuleList([Block(cfg) for _ in range(cfg.n_layer)]),
             'ln': makenorm(cfg)
         }
 
@@ -174,7 +174,7 @@ class GPT(nn.Module):
 
         self.apply(self._init_weights)
         # scaling residual-branch output projection small since they can accumulate a lot when network keeps adding layer
-        for name, params in self.named_parameters:
+        for name, params in self.named_parameters():
             if name.endswith('c_proj.weights'):
                 nn.init.normal(
                     params,
@@ -242,7 +242,7 @@ class GPT(nn.Module):
 
     def set_attention_capture(self, on: bool)-> None:
         for block in self.transformer.h:
-            block.attn = on
+            block.attn.capture = on
             if not on:
                 block.attn.last_attn = None
 
