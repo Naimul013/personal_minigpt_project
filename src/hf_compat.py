@@ -13,7 +13,7 @@ _TRANSPOSED = ("attn.c_attn.weight", "attn.c_proj.weight", "mlp.c_fc.weight", "m
 def config_from_hf(hf_config) -> GPTConfig:
     return GPTConfig(
         vocab_size= hf_config.vocab_size,
-        block_size= hf_config.block_size,
+        block_size= hf_config.n_positions,
         n_layer= hf_config.n_layer,
         n_head= hf_config.n_head,
         n_embd= hf_config.n_embd,

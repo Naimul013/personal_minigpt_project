@@ -156,13 +156,13 @@ class GPT(nn.Module):
             'wte': nn.Embedding(cfg.vocab_size, cfg.n_embd), # token embedding ()
             'dropout': nn.Dropout(cfg.dropout),
             'h': nn.ModuleList([Block(cfg) for _ in range(cfg.n_layer)]),
-            'ln': makenorm(cfg)
+            'ln_f': makenorm(cfg)
         }
 
         if cfg.pos_emb == 'learned':
             mods['wpe'] = nn.Embedding(cfg.block_size, cfg.n_embd) # positional embedding
         self.transformer = nn.ModuleDict(mods)
-        self.lm_head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias=cfg.bias) # vocab prediction head
+        self.lm_head = nn.Linear(cfg.n_embd, cfg.vocab_size, bias= False) # vocab prediction head
         if cfg.tie_weights:
             self.lm_head.weight  = self.transformer.wte.weight # tieing weight between them to reduce trainable params as their weight is same
 
@@ -227,7 +227,7 @@ class GPT(nn.Module):
         
 
 
-        x = self.transformer.ln(x)
+        x = self.transformer.ln_f(x)
         if last_only:
             x = x[:, [-1], :]
         logits = self.lm_head(x)
