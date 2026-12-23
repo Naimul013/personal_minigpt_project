@@ -14,8 +14,8 @@ import regex as re
 import tiktoken
 
 # GPT-2's pre-tokenisation pattern: contractions, letters, digits, punctuation, whitespace.
-GPT2_PATTERN = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[\s\p{L}\p{N}]+| \s+(?!\S)|\s+"""
-EOT = "<|endoftest|>"
+GPT2_PATTERN = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
+EOT = "<|endoftext|>"
 
 def merge_ids(ids: list[int], pair: tuple[int,int], new_id: int)-> list[int]:
     '''merge pair with a new id. pair is determined by bpe tokenizer'''
@@ -40,9 +40,9 @@ class BPETokenizer:
 
     #---construction---------------------------------------------------
     def _set_merges(self, merge_list: list[tuple[int,int]])-> None:
-        self.marges = {tuple(p): 256 + i for i,p in enumerate(merge_list)}
+        self.merges = {tuple(p): 256 + i for i,p in enumerate(merge_list)}
         self.special = {EOT: 256 + len(self.merges)}
-        self.vocab: dict[int, bytes] = {i: bytes(i) for i in range(256) }
+        self.vocab: dict[int, bytes] = {i: bytes([i]) for i in range(256) }
         for (a,b), idx in self.merges.items():
             self.vocab[idx] = self.vocab[a] + self.vocab[b]
         self._cache.clear()
@@ -60,7 +60,7 @@ class BPETokenizer:
         n_merges = vocab_size - 256 -1  # 1 id for eot
         assert n_merges > 0 , 'vocab_size must be 257'
         counts = Counter(m.group(0) for m in self._re.finditer(text)) # return a dic with word and their frequency {'hello': 3}
-        words = [list(w.encode('utf-8') for w in counts)]   # convert the texts into a list of encoded int [[10,20,30,40,50]]
+        words = [list(w.encode('utf-8')) for w in counts]   # convert the texts into a list of encoded int [[10,20,30,40,50]]
         freqs = list(counts.values())   # stores the freqs of word [3]
 
         pair_counts: dict[tuple[int,int], int] = defaultdict(int)    # (20,30) : 3
@@ -109,7 +109,7 @@ class BPETokenizer:
             pair = min(pairs, key=lambda x: self.merges.get(x, float('inf')))
             if pair not in self.merges:
                 break
-            ids = merge_ids(ids, pair, self.merges-[pair])
+            ids = merge_ids(ids, pair, self.merges[pair])
         self._cache[chunk] = ids
         return ids
 
@@ -118,10 +118,9 @@ class BPETokenizer:
         out: list[int] = []
         for m in self._re.finditer(text):
             out.extend(self._encode_chunk(m.group(0)))
-
         return out
 
-    def encode(self, text: str, allow_special: bool)-> list[int]:
+    def encode(self, text: str, allow_special: bool = True)-> list[int]:
         '''this method takes special eot and encode'''
         if not allow_special:
             return self.encode_ordinary(text)
@@ -129,7 +128,7 @@ class BPETokenizer:
         parts = re.split("(" + '|'.join(re.escape(s) for s in self.special) + ")", text)    # .escape make sure that text are not interpreted as regex operators
         for part in parts:
             if part in self.special:
-                out.append(part)
+                out.append(self.special[part])
             elif part:
                 out.extend(self.encode_ordinary(part))
         return out
@@ -140,7 +139,7 @@ class BPETokenizer:
         chunks: list[bytes] = []
         for i in ids:
             if i in inv_special:
-                chunks.append(inv_special[i].encode['utf-8'])   # 'eot' to b'eot'
+                chunks.append(inv_special[i].encode('utf-8'))   # 'eot' to b'eot'
             else:
                 chunks.append(self.vocab[i])
         return b''.join(chunks).decode('utf-8', errors='replace')
@@ -153,8 +152,8 @@ class BPETokenizer:
 
     # ----save / load-----------------
     def save(self, path: str | Path)-> None:
-        blob = {'type': 'bpe', 'pattern': self.pattern, 'merge': [list[pair] for pair in self.merges]}
-        Path(path).write_text(json.dump(blob))
+        blob = {'type': 'bpe', 'pattern': self.pattern, 'merges': [list(pair) for pair in self.merges]}
+        Path(path).write_text(json.dumps(blob))
 
     @classmethod
     def load(cls, path: str | Path)-> BPETokenizer:
